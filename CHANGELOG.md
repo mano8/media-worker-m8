@@ -8,6 +8,32 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 No pending changes.
 
+## [1.0.3] - unreleased
+
+Security release for the shipped lock. No job payload, task or behaviour
+change. `__version__` moves to `1.0.3`.
+
+### Security
+
+`pip-audit -r worker/requirements_prod.lock` reported 62 known
+vulnerabilities in four packages. Moved narrowly with
+`pip-compile --upgrade-package` (Python 3.14):
+
+- **Pillow `12.3.0` → `13.0.0`**: PYSEC-2026-4326 … PYSEC-2026-4343, decoder
+  and encoder memory-safety and DoS fixes (raw `P;2L`/`P;4L` decoders, TIFF
+  encoder use-after-free and ColorMap over-read, FlashPix tile overflow,
+  multi-frame loaders, XBM ReDoS, and others). 13.0.0 is the only fixed
+  release. The worker probes untrusted uploads with Pillow
+  (`worker/image_guard.py`), and `imgtools_m8` 2.1.3's own suite passes on
+  13.0.0. The `Pillow>=12.2.0` floor already admits it.
+- **PyJWT `2.13.0` → `2.15.1`**: CVE-2026-102268 (critical) and the PyJWT
+  advisories fixed in `2.14.0`/`2.15.0`.
+- **urllib3 `2.7.0` → `2.8.0`**: CVE-2026-97687, CVE-2026-97689.
+- **certifi `2026.6.17` → `2026.10.18`**: GHSA-6q48-6c7w-9gw2 (critical).
+
+The lock is now resolved from PyPI. The header no longer records
+`--no-index`, the local-wheelhouse flag the previous resolve used.
+
 ## [1.0.2] - 2026-09-23
 
 Shipped-library-generation alignment — `B29-align-shipped-library-generation`
