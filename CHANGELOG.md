@@ -44,6 +44,14 @@ The lock is now resolved from PyPI. The header no longer records
   not install. The floors `media-sdk-m8>=1.0.0,<2.0.0` and
   `imgtools_m8>=2.1.3` stay.
 
+### Documentation
+
+- Every key in `worker/.env.example` and `docker_compose/worker.env.example`
+  is documented, and each secret is exactly `changethis` with a `# Value:`
+  comment giving its length and character rules. `docker_compose/README.md`
+  lists the env file, the service that reads it and the required values
+  (#11).
+
 ## [1.0.2] - 2026-09-23
 
 Shipped-library-generation alignment — `B29-align-shipped-library-generation`
