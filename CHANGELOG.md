@@ -8,7 +8,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 No pending changes.
 
-## [1.0.3] - unreleased
+## [1.0.3] - 2026-12-03
 
 Security release for the shipped lock. No job payload, task or behaviour
 change. `__version__` moves to `1.0.3`.
@@ -33,6 +33,16 @@ vulnerabilities in four packages. Moved narrowly with
 
 The lock is now resolved from PyPI. The header no longer records
 `--no-index`, the local-wheelhouse flag the previous resolve used.
+
+### Changed
+
+- **Lock moves to `media-sdk-m8` `1.0.2` and `imgtools-m8` `2.1.4`** (were
+  `1.0.0` and `2.1.3`), narrowly with `--upgrade-package <name>==<version>`.
+  Neither release changes an API or a runtime dependency the worker resolves:
+  media-sdk-m8 `1.0.1`/`1.0.2` move only its CI constraints, and imgtools_m8
+  `2.1.4` caps its `dnn` extra below OpenCV 5.1, an extra the worker does
+  not install. The floors `media-sdk-m8>=1.0.0,<2.0.0` and
+  `imgtools_m8>=2.1.3` stay.
 
 ## [1.0.2] - 2026-09-23
 
