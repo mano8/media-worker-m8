@@ -172,9 +172,9 @@ idna==3.18 \
     # via
     #   anyio
     #   httpx
-imgtools-m8==2.1.3 \
-    --hash=sha256:269b30bccc28b3f2afab3d4fd0e570a5cfc72f10c15823d09d0f1afa930526b3 \
-    --hash=sha256:f0a5c4fb7c66da665a4f71ddcee8bdde1dacbf0b6acea888065edb95ebc7702e
+imgtools-m8==2.1.4 \
+    --hash=sha256:093261f1197370104ac2e4f32e43909880b1bf8a1093b040901ea41f87c05d39 \
+    --hash=sha256:79c458c6c85ee67d645f82bbeb3be5192c5e99702004e3db8e4671f7183553e2
     # via -r requirements_base.txt
 jmespath==1.1.0 \
     --hash=sha256:472c87d80f36026ae83c6ddd0f1d05d4e510134ed462851fd5f754c8c3cbb88d \
@@ -182,9 +182,9 @@ jmespath==1.1.0 \
     # via
     #   boto3
     #   botocore
-media-sdk-m8==1.0.0 \
-    --hash=sha256:8f5cf98bfda102670087aeb96e9932ff38a7dc763c00572f920f3210f793de81 \
-    --hash=sha256:ed34182d36773e6ad9790ed7d2c9719414c0660dd6d109fae4c7c11838d7824b
+media-sdk-m8==1.0.2 \
+    --hash=sha256:0790f882b00bf7c1c7c9caa3a12d5796556e6da88726e6e99847019684db9064 \
+    --hash=sha256:f364dc639457e52faa2516229545aed7f9b3bd3ea49fd67e0abfec7efd9fb528
     # via -r requirements_base.txt
 numpy==2.5.0 \
     --hash=sha256:016623417bb330d719d579daf2d6b9a01ddc52e41a9ed61a47f39fde46dcd865 \
