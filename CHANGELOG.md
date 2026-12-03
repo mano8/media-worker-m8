@@ -8,7 +8,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 No pending changes.
 
-## [1.0.3] - unreleased
+## [1.0.3] - 2026-12-03
 
 Security release for the shipped lock. No job payload, task or behaviour
 change. `__version__` moves to `1.0.3`.
