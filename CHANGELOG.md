@@ -8,6 +8,30 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 No pending changes.
 
+## [1.0.5] - 2026-12-13
+
+Bug-fix release: `imgtools_m8` `2.2.0`. No job payload or task change.
+`__version__` moves to `1.0.5`.
+
+### Fixed
+
+- **PNG variants of 32-bit integer images work again.** `1.0.3` moved the lock
+  to `pillow==13.0.0` while it still pinned `imgtools-m8==2.1.4`. Pillow 13
+  refuses to write a mode `I` image as PNG, and Pillow 12 used to clip it to
+  16 bits. So a 32-bit TIFF (`image/tiff` is an upload type of
+  `media-service-m8`) requested as a PNG variant failed with
+  `OSError: cannot write mode I as PNG` in `1.0.3` and `1.0.4`. `imgtools_m8`
+  `2.2.0` converts `I` to `I;16` before PNG, so the output equals Pillow 12's.
+
+### Changed
+
+- **`imgtools-m8` `2.1.4` → `2.2.0`** in `worker/requirements_prod.lock`
+  (`pip-compile --upgrade-package imgtools-m8`, Python 3.14). No other pin
+  moves. The hashes equal PyPI's wheel and sdist. The floor moves to
+  `imgtools_m8>=2.2.0`. `2.2.0` also raises its own Pillow floor to
+  `>=13.0.0`, matching the worker's, so the note on `Pillow` in
+  `requirements_base.txt` holds again.
+
 ## [1.0.4] - 2026-12-13
 
 Release-pipeline and dependency release (media-documents plan `T36d`, its
