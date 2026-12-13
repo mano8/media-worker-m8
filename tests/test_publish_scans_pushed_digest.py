@@ -209,7 +209,7 @@ def test_every_pushed_platform_digest_is_scanned_reported_and_inventoried() -> N
         assert _with(sboms[0]).get("format") == "spdx-json"
         assert arch in str(_with(sboms[0]).get("output-file", ""))
         assert (sboms[0].get("env") or {}).get(
-            "SYFT_DEFAULT_IMAGE_PULL_SOURCE"
+            "SYFT_SOURCE_IMAGE_DEFAULT_PULL_SOURCE"
         ) == "registry"
 
 
