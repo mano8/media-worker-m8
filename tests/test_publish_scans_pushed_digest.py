@@ -10,7 +10,7 @@ stops the job, so a digest whose scan fails is never tagged.
 
 Every ``aquasecurity/trivy-action`` reference, in ``CI.yaml`` and
 ``docker-publish.yaml``, is a full commit SHA with its release tag as a comment,
-in place of an untagged ``master`` commit.
+in place of an untagged ``master`` commit, and Dependabot follows the actions.
 
 The workflows are parsed with PyYAML; no Docker or network access is needed.
 """
@@ -27,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 DOCKER_PUBLISH_YAML = WORKFLOWS / "docker-publish.yaml"
 CI_YAML = WORKFLOWS / "CI.yaml"
+DEPENDABOT_YML = REPO_ROOT / ".github" / "dependabot.yml"
 
 RELEASE_ONLY = "github.event_name == 'release'"
 _TRIVY_PIN = re.compile(
@@ -120,6 +121,16 @@ def test_every_trivy_step_names_the_same_scanner_version() -> None:
     assert len(versions) == 1 and None not in versions, (
         f"each Trivy step must pin the same scanner binary: {versions}"
     )
+
+
+def test_dependabot_tracks_the_workflow_actions() -> None:
+    config = yaml.safe_load(DEPENDABOT_YML.read_text(encoding="utf-8"))
+    actions = [
+        u
+        for u in config["updates"]
+        if u["package-ecosystem"] == "github-actions" and u["directory"] == "/"
+    ]
+    assert len(actions) == 1, "Dependabot must follow the pinned workflow actions"
 
 
 # ---------------------------------------------------------------------------
