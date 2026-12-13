@@ -172,9 +172,9 @@ idna==3.18 \
     # via
     #   anyio
     #   httpx
-imgtools-m8==2.1.4 \
-    --hash=sha256:093261f1197370104ac2e4f32e43909880b1bf8a1093b040901ea41f87c05d39 \
-    --hash=sha256:79c458c6c85ee67d645f82bbeb3be5192c5e99702004e3db8e4671f7183553e2
+imgtools-m8==2.2.0 \
+    --hash=sha256:3e9a17809452e981f9dcaf564d969a976e45177cced6aa3f7b81ff48defefabe \
+    --hash=sha256:a1004e99dd25c3653f6894a2782b5f8f15be3c3d039b5b0b0a6c588d0f322b0b
     # via -r requirements_base.txt
 jmespath==1.1.0 \
     --hash=sha256:472c87d80f36026ae83c6ddd0f1d05d4e510134ed462851fd5f754c8c3cbb88d \
