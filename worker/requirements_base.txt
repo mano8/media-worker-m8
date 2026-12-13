@@ -23,5 +23,5 @@ Pillow>=13.0.0
 # not declared here directly either.
 media-sdk-m8>=1.0.0,<2.0.0
 
-pydantic>=2.10.6
+pydantic>=2.14.4
 pydantic_settings>=2.7.1
