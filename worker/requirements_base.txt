@@ -14,7 +14,7 @@ imgtools_m8>=2.1.3
 # guard, worker/image_guard.py) — a header read, never a render. All real image
 # computation stays delegated to imgtools_m8. Declared explicitly because the
 # worker imports PIL directly; the pin tracks imgtools_m8's own Pillow floor.
-Pillow>=12.2.0
+Pillow>=13.0.0
 
 # Shared media SDK: object-storage client + producer↔consumer job contracts
 # Track the latest SDK so the worker stays aligned with the shared contract set.
