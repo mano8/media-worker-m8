@@ -145,7 +145,7 @@ jobs:
         if: github.event_name == 'release'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         env:
-          SYFT_DEFAULT_IMAGE_PULL_SOURCE: registry
+          SYFT_SOURCE_IMAGE_DEFAULT_PULL_SOURCE: registry
         with:
           image: ${{ env.IMAGE_NAME }}@${{ steps.platforms.outputs.amd64 }}
           format: spdx-json
@@ -156,7 +156,7 @@ jobs:
         if: github.event_name == 'release'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         env:
-          SYFT_DEFAULT_IMAGE_PULL_SOURCE: registry
+          SYFT_SOURCE_IMAGE_DEFAULT_PULL_SOURCE: registry
         with:
           image: ${{ env.IMAGE_NAME }}@${{ steps.platforms.outputs.arm64 }}
           format: spdx-json
