@@ -1,0 +1,30 @@
+version: 2
+
+updates:
+  # GitHub Actions — keep workflow action SHAs current. Every action, Trivy's
+  # included (T36d), is pinned to a release tag's commit with the tag as a
+  # comment, which is the form Dependabot can follow.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "ci"
+
+  # Python — worker dependencies
+  - package-ecosystem: "pip"
+    directory: "/worker"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "deps"
+
+  # Docker — both stages use python:3.14-slim. The fleet raises the base digest
+  # across every service image together, so a digest bump here is reviewed as
+  # one change across the service images, never merged alone.
+  - package-ecosystem: "docker"
+    directory: "/worker"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "deps"

@@ -43,106 +43,169 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-            type=raw,value=dev,enable=${{ github.event_name == 'workflow_dispatch' }}
 
-      - name: Build image for scanning (amd64)
-        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
-        with:
-          context: .
-          file: worker/Dockerfile
-          platforms: linux/amd64
-          push: false
-          load: true
-          tags: ${{ env.IMAGE_NAME }}:scan
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Trivy image scan (CRITICAL/HIGH CVEs — blocks push on findings)
-        uses: aquasecurity/trivy-action@bfa4b33a029b9aa80ddb784b45574c30e072c59e # master
-        with:
-          scan-type: image
-          image-ref: ${{ env.IMAGE_NAME }}:scan
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
-
-      # The push below ships arm64 too, so the gate scans it as well: a
-      # second single-platform build under the QEMU set up above, loaded and
-      # scanned before anything is pushed.
-      - name: Build image for scanning (arm64)
-        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
-        with:
-          context: .
-          file: worker/Dockerfile
-          platforms: linux/arm64
-          push: false
-          load: true
-          tags: ${{ env.IMAGE_NAME }}:scan-arm64
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Trivy image scan arm64 (CRITICAL/HIGH CVEs — blocks push on findings)
-        uses: aquasecurity/trivy-action@bfa4b33a029b9aa80ddb784b45574c30e072c59e # master
-        with:
-          scan-type: image
-          image-ref: ${{ env.IMAGE_NAME }}:scan-arm64
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
-
-      - name: Trivy image scan (JSON — attach to release)
-        uses: aquasecurity/trivy-action@bfa4b33a029b9aa80ddb784b45574c30e072c59e # master
-        with:
-          scan-type: image
-          image-ref: ${{ env.IMAGE_NAME }}:scan
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "0"
-          format: json
-          output: trivy-results.json
-
-      - name: Generate SBOM (SPDX JSON)
-        uses: anchore/sbom-action@9f7302141466aa6482940f15371237e9d9f4c34a # v0.19.0
-        with:
-          image: ${{ env.IMAGE_NAME }}:scan
-          format: spdx-json
-          output-file: sbom.spdx.json
-          upload-artifact: false
-
-      - name: Build and push (multi-arch)
+      # Release order (T36d): push the multi-arch index by digest with no tag,
+      # scan and inventory exactly what was pushed, one platform at a time,
+      # sign it, and only then add the release tags. A failed step stops the
+      # job, so a digest with a CRITICAL/HIGH finding is never tagged or
+      # signed. A workflow_dispatch run builds both platforms and pushes
+      # nothing; CI.yaml's trivy-image job scans every pull request.
+      - name: Build and push by digest (multi-arch, no tags)
         id: build-push
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
           context: .
           file: worker/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'workflow_dispatch' }}
-          tags: ${{ steps.meta.outputs.tags }}
+          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=${{ github.event_name == 'release' }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # The index also lists the provenance manifests (platform unknown/unknown),
+      # so each platform's image manifest is picked by os and architecture, and
+      # exactly one must match.
+      - name: Resolve the pushed per-platform digests
+        id: platforms
+        if: github.event_name == 'release'
+        env:
+          INDEX_REF: ${{ env.IMAGE_NAME }}@${{ steps.build-push.outputs.digest }}
+        run: |
+          raw="$(docker buildx imagetools inspect --raw "$INDEX_REF")"
+          for arch in amd64 arm64; do
+            digest="$(jq -er --arg arch "$arch" '
+              [.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch)]
+              | if length == 1 then .[0].digest
+                else error("expected one linux/\($arch) manifest, found \(length)") end
+            ' <<< "$raw")"
+            echo "$arch=$digest" >> "$GITHUB_OUTPUT"
+            echo "linux/$arch -> $digest"
+          done
+
+      - name: Trivy scan of the pushed linux/amd64 digest (CRITICAL/HIGH — blocks the tags)
+        if: github.event_name == 'release'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.71.0
+          scan-type: image
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.platforms.outputs.amd64 }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+
+      - name: Trivy scan of the pushed linux/arm64 digest (CRITICAL/HIGH — blocks the tags)
+        if: github.event_name == 'release'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.71.0
+          scan-type: image
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.platforms.outputs.arm64 }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+
+      - name: Trivy report of the pushed linux/amd64 digest (JSON — attach to release)
+        if: github.event_name == 'release'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.71.0
+          scan-type: image
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.platforms.outputs.amd64 }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+          format: json
+          output: trivy-results.linux-amd64.json
+
+      - name: Trivy report of the pushed linux/arm64 digest (JSON — attach to release)
+        if: github.event_name == 'release'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.71.0
+          scan-type: image
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.platforms.outputs.arm64 }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+          format: json
+          output: trivy-results.linux-arm64.json
+
+      - name: Generate SBOM of the pushed linux/amd64 digest (SPDX JSON)
+        if: github.event_name == 'release'
+        uses: anchore/sbom-action@9f7302141466aa6482940f15371237e9d9f4c34a # v0.19.0
+        env:
+          SYFT_DEFAULT_IMAGE_PULL_SOURCE: registry
+        with:
+          image: ${{ env.IMAGE_NAME }}@${{ steps.platforms.outputs.amd64 }}
+          format: spdx-json
+          output-file: sbom.linux-amd64.spdx.json
+          upload-artifact: false
+
+      - name: Generate SBOM of the pushed linux/arm64 digest (SPDX JSON)
+        if: github.event_name == 'release'
+        uses: anchore/sbom-action@9f7302141466aa6482940f15371237e9d9f4c34a # v0.19.0
+        env:
+          SYFT_DEFAULT_IMAGE_PULL_SOURCE: registry
+        with:
+          image: ${{ env.IMAGE_NAME }}@${{ steps.platforms.outputs.arm64 }}
+          format: spdx-json
+          output-file: sbom.linux-arm64.spdx.json
+          upload-artifact: false
+
       - name: Install cosign
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name == 'release'
         uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
 
       - name: Sign published image (keyless OIDC)
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name == 'release'
         run: |
           cosign sign --yes \
             "${{ env.IMAGE_NAME }}@${{ steps.build-push.outputs.digest }}"
 
-      - name: Upload SBOM to GitHub Release
+      # `imagetools create` copies the one source index as it is; the read-back
+      # fails the release if a tag names any other digest than the scanned one.
+      - name: Add release tags to the scanned digest
         if: github.event_name == 'release'
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" sbom.spdx.json
+          DIGEST: ${{ steps.build-push.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          mapfile -t tags <<< "$TAGS"
+          args=()
+          for tag in "${tags[@]}"; do args+=(--tag "$tag"); done
+          docker buildx imagetools create "${args[@]}" "${IMAGE_NAME}@${DIGEST}"
+          for tag in "${tags[@]}"; do
+            tagged="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            if [ "$tagged" != "$DIGEST" ]; then
+              echo "$tag names $tagged, not the scanned $DIGEST" >&2
+              exit 1
+            fi
+            echo "$tag -> $tagged"
+          done
 
-      - name: Upload Trivy scan report to GitHub Release
+      - name: Upload SBOMs to GitHub Release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" trivy-results.json
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            sbom.linux-amd64.spdx.json sbom.linux-arm64.spdx.json
+
+      - name: Upload Trivy scan reports to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            trivy-results.linux-amd64.json trivy-results.linux-arm64.json

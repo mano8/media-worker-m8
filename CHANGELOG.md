@@ -6,7 +6,43 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-No pending changes.
+### Security
+
+- **The release scans and inventories the digest it pushes** (media-documents
+  plan `T36d`, audit item 4). `docker-publish.yaml` used to run Trivy and the
+  SBOM on a separately built `:scan` image (arm64 Trivy on a second one), then
+  push a third, multi-arch build. They shared the build cache, but nothing
+  proved that the scanned image was the published one. A release now pushes
+  the multi-arch index by digest with no tag, reads each platform's image
+  manifest from that index, and runs the blocking Trivy scan, the JSON report
+  and the SPDX SBOM on the `linux/amd64` and `linux/arm64` digests, read from
+  the registry. It then signs the index and only then adds the release tags,
+  checking that each tag names the scanned digest. A failing scan stops the
+  job, so the digest stays untagged and unsigned. The release assets are now
+  per platform: `sbom.linux-{amd64,arm64}.spdx.json` and
+  `trivy-results.linux-{amd64,arm64}.json`, in place of `sbom.spdx.json` and
+  `trivy-results.json`. A `workflow_dispatch` run builds both platforms and
+  pushes nothing; the never-pushed `dev` tag is gone.
+- `aquasecurity/trivy-action` is pinned to `v0.36.0`'s commit
+  (`ed142fd…`, with the tag as the comment) in `CI.yaml` and
+  `docker-publish.yaml`, in place of the untagged `bfa4b33… # master`. The only
+  action change between the two is the default Trivy binary, so every step
+  sets `version: v0.71.0`, the scanner the previous pin ran.
+- `.github/dependabot.yml` is new: monthly updates for the workflow actions,
+  the Python dependencies and the Dockerfile base image, as in the fleet's
+  other services. Every action is pinned to a release tag's commit with the
+  tag as a comment, which Dependabot can follow.
+
+### Tests
+
+- `tests/test_publish_scans_pushed_digest.py` replaces
+  `tests/test_publish_scans_every_platform.py`: every Trivy reference is a
+  full-SHA pin with a release-tag comment and the same scanner version; one
+  build, pushed by digest with no tag; the per-platform digests read from the
+  pushed index; a blocking scan, a JSON report and an SBOM on each pushed
+  platform digest; push, then scans, then the signature, then the tags; only
+  the tag step names the tags and it checks the scanned digest; no step after
+  a scan runs on failure.
 
 ## [1.0.3] - 2026-12-03
 
