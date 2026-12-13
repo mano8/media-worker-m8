@@ -138,6 +138,38 @@ def test_lock_covers_all_declared_top_level_deps() -> None:
     )
 
 
+def test_lock_satisfies_every_declared_specifier() -> None:
+    """Every locked version satisfies the specifier its requirement file declares.
+
+    A floor raised in ``requirements_base.txt`` (a Dependabot ``pip`` update
+    does exactly that) without a regenerated lock would leave the release image
+    on a version the requirements refuse, with every other test still green.
+    """
+    from packaging.requirements import Requirement
+    from packaging.version import Version
+
+    lines = _lock_lines()
+    locked: dict[str, Version] = {}
+    for idx in _lock_pins().values():
+        locked[_normalize(lines[idx].split("==", 1)[0].split("[", 1)[0])] = Version(
+            lines[idx].split("==", 1)[1].split()[0]
+        )
+    unmet: list[str] = []
+    for req_file in (REQ_BASE, REQ_PROD):
+        for raw in req_file.read_text().splitlines():
+            line = raw.split("#", 1)[0].strip()
+            if not line or line.startswith("-"):
+                continue
+            requirement = Requirement(line)
+            version = locked.get(_normalize(requirement.name))
+            if version is not None and version not in requirement.specifier:
+                unmet.append(f"{requirement} (locked {version})")
+    assert not unmet, (
+        f"requirements_prod.lock does not satisfy: {unmet} — regenerate it with "
+        "pip-compile --upgrade-package <name>."
+    )
+
+
 # ── Dockerfile release install ──────────────────────────────────────────────
 
 
