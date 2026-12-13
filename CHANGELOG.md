@@ -6,6 +6,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+No pending changes.
+
+## [1.0.4] - 2026-12-13
+
+Release-pipeline release (media-documents plan `T36d`). No job payload, task,
+dependency or runtime change: the image is built from the same code and lock as
+`1.0.3`. It is the first release published by the pushed-digest pipeline below.
+`__version__` moves to `1.0.4`.
+
 ### Security
 
 - **The release scans and inventories the digest it pushes** (media-documents
