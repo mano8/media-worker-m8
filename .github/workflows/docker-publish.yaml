@@ -143,7 +143,7 @@ jobs:
 
       - name: Generate SBOM of the pushed linux/amd64 digest (SPDX JSON)
         if: github.event_name == 'release'
-        uses: anchore/sbom-action@9f7302141466aa6482940f15371237e9d9f4c34a # v0.19.0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         env:
           SYFT_DEFAULT_IMAGE_PULL_SOURCE: registry
         with:
@@ -154,7 +154,7 @@ jobs:
 
       - name: Generate SBOM of the pushed linux/arm64 digest (SPDX JSON)
         if: github.event_name == 'release'
-        uses: anchore/sbom-action@9f7302141466aa6482940f15371237e9d9f4c34a # v0.19.0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         env:
           SYFT_DEFAULT_IMAGE_PULL_SOURCE: registry
         with:
