@@ -10,13 +10,21 @@ No pending changes.
 
 ## [1.0.4] - 2026-12-13
 
-Release-pipeline release (media-documents plan `T36d`). No job payload, task,
-dependency or runtime change: the image is built from the same code and lock as
-`1.0.3`. It is the first release published by the pushed-digest pipeline below.
-`__version__` moves to `1.0.4`.
+Release-pipeline and dependency release (media-documents plan `T36d`, its
+`T36e`). No job payload or task change. It is the first release published by the
+pushed-digest pipeline below, and it carries Dependabot's first updates and a
+refreshed Debian patch layer. `__version__` moves to `1.0.4`.
 
 ### Security
 
+- **Debian patch layer refreshed.** Trivy 0.71.0 reports 8 fixed HIGH
+  findings in the published `1.0.3` image (both platforms):
+  CVE-2026-136270 in glibc (`libc6`, `libc-bin` `2.41-12+deb13u5`, fixed in
+  `+deb13u6`), and CVE-2026-107494 and CVE-2026-124709 in OpenSSL
+  (`openssl`, `libssl3t64`, `openssl-provider-legacy` `3.5.9-1~deb13u1`,
+  fixed in `3.5.10-1~deb13u1`). The Dockerfile's `apt-get upgrade -y` takes
+  the fixed packages at build time, so the `1.0.4` image carries them; the
+  release's blocking scan checks it.
 - **The release scans and inventories the digest it pushes** (media-documents
   plan `T36d`, audit item 4). `docker-publish.yaml` used to run Trivy and the
   SBOM on a separately built `:scan` image (arm64 Trivy on a second one), then
@@ -42,8 +50,33 @@ dependency or runtime change: the image is built from the same code and lock as
   other services. Every action is pinned to a release tag's commit with the
   tag as a comment, which Dependabot can follow.
 
+### Changed
+
+- **pydantic `2.13.5` → `2.14.4`** in `worker/requirements_prod.lock`, with
+  `pydantic-core` `2.46.5` → `2.50.5` and `typing-inspection` `0.4.2` →
+  `0.4.5` (`pip-compile --upgrade-package`, Python 3.14); no other pin moves.
+  The `pydantic` floor moves to `>=2.14.4` (Dependabot #25).
+- `Pillow` floor `>=12.2.0` → `>=13.0.0` (#27): the lock already ships
+  `13.0.0`, the release with the decoder fixes of `1.0.3`.
+- Development floors: `coverage>=7.18.0` (#26), `pip-audit>=2.10.1` (#23),
+  `setuptools>=84.2.1` (#22).
+- Workflow actions: `actions/setup-python` v7.1.0 (#20),
+  `codecov/codecov-action` v7.1.1 (#19), `docker/metadata-action` v6.2.0
+  (#18), `anchore/sbom-action` v0.24.4 (#17, syft v1.23.0 → v1.57.2) and
+  `sigstore/cosign-installer` v4.1.4 (#21). Each SHA was checked against its
+  tag, and each input the workflows pass against the new `action.yml`.
+
+### Fixed
+
+- The SBOM steps set `SYFT_DEFAULT_IMAGE_PULL_SOURCE`, which syft does not read.
+  They now set `SYFT_SOURCE_IMAGE_DEFAULT_PULL_SOURCE`, so syft reads the pushed
+  digest from the registry, not through the runner's Docker daemon (#28).
+
 ### Tests
 
+- `tests/test_dependency_lock.py`: every locked version satisfies the specifier
+  its requirement file declares, so a raised floor without a regenerated lock
+  fails.
 - `tests/test_publish_scans_pushed_digest.py` replaces
   `tests/test_publish_scans_every_platform.py`: every Trivy reference is a
   full-SHA pin with a release-tag comment and the same scanner version; one
