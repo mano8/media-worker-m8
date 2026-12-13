@@ -12,7 +12,7 @@ debugpy>=1.8.20
 ruff>=0.11.0
 mypy>=2.1.0
 bandit>=1.9.0
-pip-audit>=2.7.3
+pip-audit>=2.10.1
 
 # Build tools (optional but OK in dev)
 setuptools>=82.0.1
