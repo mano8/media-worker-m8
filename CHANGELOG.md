@@ -6,7 +6,32 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-No pending changes.
+### Fixed
+
+- **The worker reads `*_FILE` secrets.** The production overlay of
+  `media-service-m8` (`hardened_media_m8/docker-compose.production.yml`) gives
+  `media_worker` four Docker secrets as `MEDIA_INTERNAL_SERVICE_TOKEN_FILE`,
+  `MEDIA_REDIS_PASSWORD_FILE`, `S3_ACCESS_KEY_FILE` and `S3_SECRET_KEY_FILE`.
+  `WorkerConfig` had no source for them, so all four were ignored. Because
+  the overlay's `worker.env.production.example` also left `ENVIRONMENT`
+  commented, the worker booted as `local` with the default token `changethis`
+  and no S3 credentials, and its callbacks and storage calls then failed.
+  `WorkerConfig` now has a `*_FILE` source adapted from `auth_sdk_m8`'s: for
+  any field `FOO`, `FOO_FILE` names a file whose stripped contents set `FOO`.
+  It ranks below constructor arguments and above the environment and `.env`,
+  whose relative order is unchanged. A `*_FILE` that names a missing file
+  fails at boot with the variable's name, never a value.
+
+### Operator note
+
+- **Production overlay users:** the overlay's worker never worked before this
+  release. With this fix the four secrets are read from `/run/secrets/`. Set
+  `ENVIRONMENT=production` in `worker.env.production` (the `media-service-m8`
+  template now does) so the worker refuses to boot on a missing,
+  empty or `changethis` secret, and check that each of the four
+  `./secrets/*.txt` files exists and holds the value media-service uses.
+  No other stack passes the worker a `*_FILE` variable, so other deployments
+  see no change.
 
 ## [1.0.5] - 2026-12-13
 
