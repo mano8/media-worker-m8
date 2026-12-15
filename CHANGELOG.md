@@ -6,6 +6,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+No pending changes.
+
+## [1.0.7] - 2026-12-15
+
+Security patch: configuration errors no longer print configuration values.
+No job payload, task or dependency change. `__version__` moves to `1.0.7`.
+
 ### Security
 
 - **Configuration errors no longer print configuration values.** A
