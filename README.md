@@ -120,6 +120,14 @@ still the `changethis` placeholder: `MEDIA_INTERNAL_SERVICE_TOKEN`,
 `MEDIA_REDIS_PASSWORD`. `local` keeps tolerating the placeholders so the
 home-lab example stack still boots.
 
+**Secret files (`*_FILE`).** For any variable `FOO` above, setting `FOO_FILE`
+to the path of a readable file sets `FOO` to the file's contents, with
+surrounding whitespace stripped. This is how Docker or Kubernetes secrets
+mounted under `/run/secrets/` reach the worker. A secret file outranks a
+plaintext `FOO` in the environment or in `.env`. If `FOO_FILE` names a missing
+file, the worker refuses to boot, and the error names the variable, never a
+value.
+
 ---
 
 ## Running

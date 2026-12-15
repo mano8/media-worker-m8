@@ -6,15 +6,25 @@ internal API base URL + shared service token, and the ClamAV daemon address.
 
 It builds the shared-SDK :class:`~media_sdk_m8.ObjectStorageConfig` from that
 env so the storage client stays settings-agnostic.
+
+Secrets can also arrive as Docker/Kubernetes secret files: for any field
+``FOO``, an environment variable ``FOO_FILE`` naming a readable file sets
+``FOO`` to the file's stripped contents (the production overlay mounts them
+under ``/run/secrets/``).
 """
 
 from functools import lru_cache
+from os import getenv
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from media_sdk_m8 import ObjectStorageConfig
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 #: ``S3_ENDPOINT`` default (matches the compose stacks' storage service name).
 _DEFAULT_S3_ENDPOINT = "minio:9000"
@@ -27,6 +37,47 @@ DEFAULT_CLAMAV_PORT = 3310
 PLACEHOLDER_SECRET = "changethis"  # nosec B105
 
 
+def _read_secret_file(path_str: str, field_name: str) -> str:
+    """Return the stripped contents of a ``*_FILE`` secret mount.
+
+    Adapted from ``auth_sdk_m8.core.config`` (the worker takes no SDK
+    dependency). The error names the field and the path, never the contents.
+
+    Raises:
+        ValueError: The path does not name a readable file. A missing secret
+            file is a deployment fault, never a silent fallback to a plaintext
+            value or a default.
+    """
+    path = Path(path_str)
+    if not path.is_file():
+        raise ValueError(
+            f"{field_name}_FILE points to a missing file: {path}. "
+            "Mount the secret file or unset the *_FILE variable."
+        )
+    return path.read_text(encoding="utf-8").strip()
+
+
+def _build_file_secret_source(settings_cls: type[BaseSettings]) -> Any:
+    """Return a settings source implementing the ``*_FILE`` convention.
+
+    For any field ``FOO`` of ``settings_cls``, a process environment variable
+    ``FOO_FILE`` naming a readable file sets ``FOO`` to the file's stripped
+    contents. Field names come from the settings class, so every field is
+    covered without an allowlist. File contents are never logged.
+    """
+    field_names = frozenset(settings_cls.model_fields)
+
+    def _file_secret_source(_settings: Any = None) -> dict[str, Any]:
+        values: dict[str, Any] = {}
+        for field_name in field_names:
+            path_str = getenv(f"{field_name}_FILE")
+            if path_str:
+                values[field_name] = _read_secret_file(path_str, field_name)
+        return values
+
+    return _file_secret_source
+
+
 class WorkerConfig(BaseSettings):
     """Environment-driven settings for the media worker."""
 
@@ -36,6 +87,31 @@ class WorkerConfig(BaseSettings):
         env_ignore_empty=True,
         extra="ignore",
     )
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[Any, ...]:
+        """Source priority: init kwargs > ``*_FILE`` secrets > env > ``.env``.
+
+        A mounted secret file overrides a plaintext value from the process
+        environment or the ``.env`` file, because the production overlay
+        sources secrets from files. Constructor kwargs (tests) still win. The
+        relative order of the environment and ``.env`` is pydantic-settings'
+        default, unchanged.
+        """
+        return (
+            init_settings,
+            _build_file_secret_source(settings_cls),
+            env_settings,
+            dotenv_settings,
+            file_secret_settings,
+        )
 
     # ── Runtime posture ───────────────────────────────────────────────────────
     #: Deployment environment, aligned with the auth/media service settings
