@@ -6,7 +6,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-No pending changes.
+### Security
+
+- **Configuration errors no longer print configuration values.** A
+  `WorkerConfig` validation error used pydantic's default text, which
+  appends `input_value=`. For the production refusal, a model-level check,
+  that is the whole input dict, so the boot log showed a shortened repr
+  holding values read from the environment, `.env` or a `*_FILE` mount:
+  the live `T36g` check printed an S3 access key that way. For a field
+  error it is the rejected value itself. `model_config` now sets
+  `hide_input_in_errors=True`. Errors still name the field and the rule.
+  Tests assert that neither a production refusal nor a field error repeats
+  a value.
 
 ## [1.0.6] - 2026-12-15
 
