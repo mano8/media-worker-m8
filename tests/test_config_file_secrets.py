@@ -169,3 +169,39 @@ def test_production_refuses_a_missing_secret_file(monkeypatch, tmp_path, field):
     monkeypatch.setenv(f"{field}_FILE", str(tmp_path / "absent"))
     with pytest.raises(ValueError, match=f"{field}_FILE points to a missing file"):
         WorkerConfig()
+
+
+# ── Errors never echo configuration values ────────────────────────────────────
+
+
+def test_production_refusal_error_does_not_echo_secret_values(monkeypatch, tmp_path):
+    """The refusal names the unsafe field but never prints any secret value.
+
+    Pydantic's default error text appends ``input_value=`` with the model's raw
+    input, which here holds every secret read from env or a ``*_FILE`` mount.
+    """
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    for name, value in OVERLAY_SECRETS.items():
+        _mount(monkeypatch, tmp_path, name, value)
+    _mount(monkeypatch, tmp_path, "S3_SECRET_KEY", PLACEHOLDER_SECRET)
+    with pytest.raises(ValueError) as excinfo:
+        WorkerConfig()
+    message = str(excinfo.value)
+    assert "S3_SECRET_KEY" in message
+    assert "input_value" not in message
+    for field in (
+        "MEDIA_INTERNAL_SERVICE_TOKEN",
+        "MEDIA_REDIS_PASSWORD",
+        "S3_ACCESS_KEY",
+    ):
+        assert OVERLAY_SECRETS[field] not in message
+
+
+def test_field_validation_error_does_not_echo_the_input(monkeypatch):
+    """A rejected value is not repeated in the error (it may be a secret)."""
+    monkeypatch.setenv("MEDIA_REDIS_PORT", "Secret!LikeValue1")
+    with pytest.raises(ValueError) as excinfo:
+        WorkerConfig()
+    message = str(excinfo.value)
+    assert "MEDIA_REDIS_PORT" in message
+    assert "Secret!LikeValue1" not in message

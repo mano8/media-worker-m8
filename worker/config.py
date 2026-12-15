@@ -86,6 +86,11 @@ class WorkerConfig(BaseSettings):
         env_file_encoding="utf-8",
         env_ignore_empty=True,
         extra="ignore",
+        # Validation errors name the field and the rule but never repeat the
+        # input: pydantic's default ``input_value=`` would print the raw value,
+        # and for a model-level check (the production refusal) the whole input
+        # dict, which holds every secret read from env, .env or *_FILE.
+        hide_input_in_errors=True,
     )
 
     @classmethod
