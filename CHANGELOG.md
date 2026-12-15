@@ -6,6 +6,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+No pending changes.
+
+## [1.0.6] - 2026-12-15
+
+Bug-fix release (media-documents plan `T36g`): the worker reads the `*_FILE`
+secrets that `media-service-m8`'s production overlay mounts. No job payload,
+task or dependency change. `__version__` moves to `1.0.6`.
+
 ### Fixed
 
 - **The worker reads `*_FILE` secrets.** The production overlay of
