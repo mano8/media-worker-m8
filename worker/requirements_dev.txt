@@ -11,6 +11,8 @@ debugpy>=1.8.20
 # Linting / formatting / security
 ruff>=0.11.0
 mypy>=2.1.0
+# lizard pinned exactly: its metrics define the CI complexity gate.
+lizard==1.26.1
 bandit>=1.9.0
 pip-audit>=2.10.1
 

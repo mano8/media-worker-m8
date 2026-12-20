@@ -1,0 +1,7 @@
+# lizard baseline: functions over Codacy's Lizard limits (cyclomatic
+# complexity 10, 50 lines of code) when the complexity gate was added
+# (2026-12-19). The CI `lint` job's lizard step skips them; every other
+# function must stay within the limits. Delete a line once its function is
+# refactored under the limits. Never add one: split the function instead.
+
+./worker/tasks.py:generate_variants
