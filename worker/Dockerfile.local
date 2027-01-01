@@ -3,7 +3,7 @@
 # Build from the media-worker-m8 repo root and pass the local SDK as a context:
 #   docker build -f worker/Dockerfile.local \
 #     --build-context media-sdk-m8=../media-sdk-m8 .
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /install
 
@@ -22,7 +22,7 @@ RUN pip install --upgrade "pip==26.1.1" && \
 
 
 # ---------- DEV RUNTIME STAGE ----------
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
