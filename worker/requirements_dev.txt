@@ -9,7 +9,7 @@ coverage>=7.18.0
 debugpy>=1.8.20
 
 # Linting / formatting / security
-ruff>=0.11.0
+ruff>=0.17.8
 mypy>=2.1.0
 # lizard pinned exactly: its metrics define the CI complexity gate.
 lizard==1.26.1
