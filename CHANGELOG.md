@@ -6,7 +6,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-No pending changes.
+### Changed
+
+- **Dependencies:** the `pydantic_settings` floor is `>=2.16.4`, and the
+  shipped lock moves narrowly from `pydantic-settings` 2.14.2 to 2.17.0.
+  Its behavior changes don't reach `WorkerConfig`: `.env` lines without
+  `=` are now ignored, empty dotenv extras are kept (the config uses
+  `extra="ignore"`), and the secrets directory prefers the exact-name file
+  (the worker reads `*_FILE` through its own source).
+- **CI:** `pip-audit` ignores GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940,
+  Pillow `ImageMath`). No patched Pillow exists, and the worker uses PIL
+  only for `Image.open` header probes. The ignore goes when Pillow
+  publishes the fix.
 
 ## [1.0.7] - 2026-12-15
 
