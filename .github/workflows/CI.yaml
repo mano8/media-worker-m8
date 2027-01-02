@@ -84,8 +84,14 @@ jobs:
       - name: Install pip-audit
         run: pip install pip-audit
 
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940): Pillow's ImageMath integer
+      # divide traps on INT32_MIN / -1. Every release up to 13.0.0 (the latest)
+      # is affected, and no patched release exists. Unreachable here: the worker
+      # uses PIL only for Image.open header probes (worker/image_guard.py), and
+      # neither worker nor imgtools_m8 imports ImageMath. Remove this ignore
+      # when Pillow publishes the fix, together with the lock move.
       - name: Run pip-audit (dependency vulnerability scan)
-        run: pip-audit -r worker/requirements_dev.txt
+        run: pip-audit -r worker/requirements_dev.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
       - name: Trivy filesystem scan (CRITICAL/HIGH CVEs and secrets)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
